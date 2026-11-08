@@ -422,7 +422,7 @@
  <?php if ($keylist) : ?>
  <div id="keysLoadError" class="text-center small" style="display:none;color:var(--shai-danger);margin-bottom:10px;"></div>
  <div class="table-responsive">
- <table id="datatable" class="table table-hover text-center" style="width:100%">
+ <table id="datatable" class="table table-hover text-center shai-table" style="width:100%">
  <thead>
  <tr>
  <th>#</th>
@@ -502,6 +502,26 @@
             retina_detect: true
         });
 
+        $('#datatable').on('xhr.dt', function (e, settings, json, xhr) {
+            var errorBox = $('#keysLoadError');
+            var status = xhr ? xhr.status : 0;
+            if (json && status >= 200 && status < 300) {
+                errorBox.hide().text('');
+                return;
+            }
+            $('.dataTables_wrapper .dataTables_processing').hide();
+            var msg = 'Failed to load keys. ';
+            if (status === 0 || status === 302 || status === 401) {
+                msg += 'Your session may have expired - refresh the page.';
+            } else if (status === 500) {
+                msg += 'The server returned an error - try again later.';
+            } else {
+                msg += 'Try again later.';
+            }
+            errorBox.text(msg).show();
+        });
+
+        var keysBaseUrl = "<?= site_url('keys') ?>";
         var table = $('#datatable').DataTable({
             processing: true,
             serverSide: true,
@@ -510,21 +530,7 @@
             ],
             ajax: {
                 url: "<?= site_url('keys/api') ?>",
-                success: function() {
-                    $('#keysLoadError').hide().text('');
-                },
-                error: function (xhr, error, thrown) {
-                    $('.dataTables_wrapper .dataTables_processing').hide();
-                    var msg = 'Failed to load keys. ';
-                    if (xhr.status === 0 || xhr.status === 302 || xhr.status === 401) {
-                        msg += 'Your session may have expired - refresh the page.';
-                    } else if (xhr.status === 500) {
-                        msg += 'The server returned an error - try again later.';
-                    } else {
-                        msg += 'Try again later.';
-                    }
-                    $('#keysLoadError').text(msg).show();
-                }
+                type: "GET"
             },
             columns: [
                 { data: 'id', name: 'id_keys' },
@@ -556,7 +562,7 @@
                     data: 'expired',
                     name: 'expired_date',
                     render: function(data, type, row, meta) {
-                        return row.expired ? `<span class="badge text-dark">${row.expired}</span>` : '(not started yet)';
+                        return row.expired ? `<span class="badge">${row.expired}</span>` : '(not started yet)';
                     }
                 },
                 {
@@ -564,7 +570,7 @@
                     render: function(data, type, row, meta) {
                         var btnReset = `<button class="btn btn-outline-danger btn-sm btn-action" onclick="resetUserKey('${row.user_key}')" data-bs-toggle="tooltip" data-bs-placement="left" title="Reset key?"><i class="bi bi-bootstrap-reboot"></i></button>`;
                         var btnalterOne = `<button class="btn btn-outline-warning btn-sm btn-action" onclick="resetUserKey1('${row.user_key}')" data-bs-toggle="tooltip" data-bs-placement="left" title="DELETE KEY?"><i class="bi bi-trash-fill"></i></button>`;
-                        var btnEdits = `<a href="${window.location.origin}/keys/${row.id}" class="btn btn-outline-info btn-sm btn-action" data-bs-toggle="tooltip" data-bs-placement="left" title="Edit key information?"><i class="bi bi-person"></i></a>`;
+                        var btnEdits = `<a href="${keysBaseUrl}/${row.id}" class="btn btn-outline-info btn-sm btn-action" data-bs-toggle="tooltip" data-bs-placement="left" title="Edit key information?"><i class="bi bi-person"></i></a>`;
                         return `<div class="d-grid gap-2 d-md-block">${btnReset} ${btnalterOne} ${btnEdits}</div>`;
                     }
                 }
@@ -609,8 +615,7 @@
                     title: 'Please wait...'
                 })
 
-                var base_url = window.location.origin;
-                var api_url = `${base_url}/keys/resetAll`;
+                var api_url = "<?= site_url('keys/resetAll') ?>";
                 $.getJSON(api_url, {
                         userkey: keys,
                         reset: 1
@@ -661,8 +666,7 @@
                     title: 'Please wait...'
                 })
 
-                var base_url = window.location.origin;
-                var api_url = `${base_url}/keys/reset`;
+                var api_url = "<?= site_url('keys/reset') ?>";
                 $.getJSON(api_url, {
                         userkey: keys,
                         reset: 1

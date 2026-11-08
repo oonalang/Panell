@@ -1,11 +1,10 @@
 <?php
 
-function color($value) {
-if($value == 1) {
-return "#0000FF";
-} else {
-return "#FF0000";
+function roleClass($level) {
+    return $level == 1 ? 'shai-role-owner' : ($level == 2 ? 'shai-role-admin' : 'shai-role-user');
 }
+function statusClass($status) {
+    return $status == 1 ? 'shai-status-active' : 'shai-status-inactive';
 }
 ?>
 
@@ -26,7 +25,7 @@ return "#FF0000";
  <?php if ($user_list) : ?>
 
  <div class="table-responsive">
- <table class="table table-bordered table-hover text-center" style="width:100%">
+ <table class="table table-bordered table-hover text-center shai-table" style="width:100%">
  <thead>
  <tr>
  <th scope="row">ID</th>
@@ -46,7 +45,7 @@ return "#FF0000";
  <td><?= $u->id_users ?></td>
  <td><?= $u->username ?></td>
  <td><?= $u->fullname ?></td>
- <td style="color: <?= color($u->level) ?>;">
+ <td class="<?= roleClass((int) $u->level) ?>">
  <?php if($u->level == 1) : ?>
                                      Owner
  <?php elseif($u->level == 2) : ?>
@@ -55,14 +54,14 @@ return "#FF0000";
                                      Reseller
  <?php endif; ?>
  </td>
- <td style="color: <?= color($u->level) ?>;">
+ <td class="<?= roleClass((int) $u->level) ?>">
  <?php if($u->level == 1) : ?>
                                      &mstpos;
  <?php else : ?>
  <?= $u->saldo ?>
  <?php endif; ?>
  </td>
- <td style="color: <?= color($u->status) ?>;">
+ <td class="<?= statusClass((int) $u->status) ?>">
  <?php if($u->status == 1) : ?>
                                       Active
  <?php elseif($u->status == 2) : ?>
@@ -78,7 +77,7 @@ return "#FF0000";
  </td>
  </tr>
  <?php endforeach; ?>
- <tbody>
+ </tbody>
  </table>
  </div>
  <?php endif; ?>

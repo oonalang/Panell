@@ -51,14 +51,49 @@ class User extends BaseController
 
     public function index()
     {
-        $historyModel = new HistoryModel();
+        $history = [];
+        try {
+            $history = (new HistoryModel())->getAll();
+        } catch (\Throwable $error) {
+            log_message('error', 'Dashboard history query failed: {message}', ['message' => $error->getMessage()]);
+        }
+
         $data = [
             'title' => 'Dashboard',
             'user' => $this->user,
             'time' => $this->time,
-            'history' => $historyModel->getAll(),
+            'history' => $history,
+            'stats' => $this->dashboardStats(),
         ];
         return view('User/dashboard', $data);
+    }
+
+    private function dashboardStats(): array
+    {
+        $stats = ['keys_total' => 0, 'keys_active' => 0, 'keys_inactive' => 0];
+        try {
+            $db = db_connect();
+        } catch (\Throwable $error) {
+            log_message('error', 'Dashboard database connection failed: {message}', ['message' => $error->getMessage()]);
+
+            return $stats;
+        }
+
+        $queries = [
+            'keys_total' => static fn ($db) => $db->table('keys_code')->countAllResults(),
+            'keys_active' => static fn ($db) => $db->table('keys_code')->where('devices IS NOT NULL', null, false)->countAllResults(),
+            'keys_inactive' => static fn ($db) => $db->table('keys_code')->where('devices IS NULL', null, false)->countAllResults(),
+        ];
+
+        foreach ($queries as $key => $query) {
+            try {
+                $stats[$key] = (int) $query($db);
+            } catch (\Throwable $error) {
+                log_message('error', 'Dashboard statistic {stat} failed: {message}', ['stat' => $key, 'message' => $error->getMessage()]);
+            }
+        }
+
+        return $stats;
     }
     public function ClearAllHistory() {
     $history_models = new HistoryModel();
@@ -371,19 +406,27 @@ public function DeleteAllHistory() {
         
     public function lib()
     {
-        $user  = $this->user;
-        if ($user->level == 1) 
-        {
-            if ($this->request->getPost('lib_form'))
-                return $this->lib();
-        }
         $user = $this->user;
-        $validation = Services::validation();
+        if (! $user || ! in_array((int) $user->level, [1, 2], true)) {
+            return redirect()->to('dashboard')->with('msgWarning', 'Access Denied!');
+        }
+
+        $lib = [];
+        try {
+            $db  = db_connect();
+            $lib = $db->table('lib')->where('id', 1)->get(1)->getRowArray()
+                ?? $db->table('lib')->orderBy('id', 'ASC')->get(1)->getRowArray()
+                ?? [];
+        } catch (\Throwable $error) {
+            log_message('error', 'Online LIB status query failed: {message}', ['message' => $error->getMessage()]);
+        }
+
         $data = [
             'title' => 'lib',
             'user' => $user,
             'time' => $this->time,
-            'validation' => $validation
+            'validation' => Services::validation(),
+            'lib' => $lib,
         ];
         return view('Server/lib', $data);
     }

@@ -215,9 +215,17 @@ public function startDate(){//Un-used Keys
 }
     public function api_get_keys()
     {
-        // ? API for DataTable Keys
-        $model = $this->model;
-        return $this->response->setJSON($model->API_getKeys());
+        if (! $this->user) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'draw' => (int) ($this->request->getGet('draw') ?? 1),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => [],
+                'error' => 'Session expired',
+            ]);
+        }
+
+        return $this->response->setJSON($this->model->API_getKeys());
     }
     public function api_key_reset()
     {

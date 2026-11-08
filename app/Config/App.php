@@ -23,7 +23,7 @@ class App extends BaseConfig
 	 *
 	 * @var string
 	 */
-	public $baseURL = 'http://localhost:8080/';
+	public $baseURL = 'https://shaii.x10.mx/';
 
 	/**
 	 * --------------------------------------------------------------------------
@@ -35,7 +35,10 @@ class App extends BaseConfig
 	 *
 	 * @var list<string>
 	 */
-	public array $allowedHostnames = [];
+	public array $allowedHostnames = [
+		'shaii.x10.mx',
+		'www.shaii.x10.mx',
+	];
 
 	/**
 	 * --------------------------------------------------------------------------

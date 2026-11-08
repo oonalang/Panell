@@ -76,7 +76,7 @@ class Auth extends BaseController
         $account = $this->userModel->getUser($username, 'username');
         if (! $account || ! password_verify(create_password($password, false), (string) $account->password)) {
             Services::validation()->setError('password', 'Wrong username or password.');
-            return redirect()->route('login')->withInput()->with('msgDanger', '<strong>Failed</strong> Please check the form.');
+            return redirect()->route('login')->withInput()->with('msgDanger', '<strong>Failed</strong> Wrong username or password.');
         }
 
         $now = \CodeIgniter\I18n\Time::now();

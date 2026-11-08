@@ -62,7 +62,7 @@ class Cookie extends BaseConfig
 	 *
 	 * @var boolean
 	 */
-	public $secure = false;
+	public $secure = true;
 
 	/**
 	 * --------------------------------------------------------------------------

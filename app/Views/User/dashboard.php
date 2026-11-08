@@ -1,54 +1,17 @@
 <?php
 
-include(FCPATH . 'conn.php');
+$stats = array_merge(
+    ['keys_total' => 0, 'keys_active' => 0, 'keys_inactive' => 0],
+    is_array($stats ?? null) ? $stats : []
+);
+$history = is_array($history ?? null) ? $history : [];
+$keyTotal = (int) ($stats['keys_total'] ?? 0);
+$activeCount = (int) ($stats['keys_active'] ?? 0);
+$inactiveCount = (int) ($stats['keys_inactive'] ?? 0);
 
-// For Credits
-$sql = "SELECT * FROM credit where id=1";
-$result = mysqli_query($conn, $sql);
-$credit = mysqli_fetch_assoc($result);
-
-// For Keys count
-$sql = "SELECT COUNT(*) as id_keys FROM keys_code";
-$result = mysqli_query($conn, $sql);
-$keycount = mysqli_fetch_assoc($result);
-
-// For Active Keys count
-$sql = "SELECT COUNT(devices) as devices FROM keys_code";
-$result = mysqli_query($conn, $sql);
-$active = mysqli_fetch_assoc($result);
-
-// For In-Active Keys Count
-$sql = "SELECT COUNT(*) as devices FROM keys_code where devices IS NULL";
-$result = mysqli_query($conn, $sql);
-$inactive = mysqli_fetch_assoc($result);
-
-// For Users Count
-$sql = "SELECT COUNT(*) as id_users FROM users";
-$result = mysqli_query($conn, $sql);
-$users = mysqli_fetch_assoc($result);
-
-$userid = session()->userid;
-$sql = "SELECT `expiration_date` FROM `users` WHERE `id_users` = '".$userid."'";
-$query = mysqli_query($conn, $sql);
-$period = mysqli_fetch_assoc($query);
-
-function HoursToDays($value)
-{
-    if($value == 1) {
-       return "$value Hour";
-    } else if($value >= 2 && $value < 24) {
-       return "$value Hours";
-    } else if($value == 24) {
-       $darkespyt = $value/24;
-       return "$darkespyt Day";
-    } else if($value > 24) {
-       $darkespyt = $value/24;
-       return "$darkespyt Days";
-    }
-}
-
-$dateTime = strtotime($period['expiration_date']);
-$getDateTime = date("F d, Y H:i:s", $dateTime);
+$expirationRaw = $user->expiration_date ?? null;
+$expirationTimestamp = $expirationRaw ? strtotime((string) $expirationRaw) : false;
+$getDateTime = $expirationTimestamp ? date('F d, Y H:i:s', $expirationTimestamp) : '';
 ?>
 
 <?= $this->extend('Layout/Starter') ?>
@@ -274,19 +237,19 @@ $getDateTime = date("F d, Y H:i:s", $dateTime);
  <div class="col-lg-4 mb-4">
  <div class="card">
  <div class="card-header">
- <i class="bi bi-graph-up"></i> Stats Overvie��
+ <i class="bi bi-graph-up"></i> Stats Overview
  </div>
  <div class="card-body">
  <div class="stats-card">
- <div class="stats-value"><?php echo $keycount['id_keys']; ?></div>
+ <div class="stats-value"><?= $keyTotal ?></div>
  <div class="stats-label">Total Keys</div>
  </div>
  <div class="stats-card">
- <div class="stats-value"><?php echo $active['devices']; ?></div>
+ <div class="stats-value"><?= $activeCount ?></div>
  <div class="stats-label">Active Keys</div>
  </div>
  <div class="stats-card">
- <div class="stats-value"><?php echo $inactive['devices']; ?></div>
+ <div class="stats-value"><?= $inactiveCount ?></div>
  <div class="stats-label">Inactive Keys</div>
  </div>
  </div>
@@ -328,14 +291,28 @@ $getDateTime = date("F d, Y H:i:s", $dateTime);
  </thead>
  <tbody>
  <?php foreach ($history as $h) : ?>
- <?php $in = explode("|", $h->info) ?>
+ <?php
+ $parts = array_pad(explode('|', (string) ($h->info ?? ''), 4), 4, '');
+ $infoText = trim($parts[0]);
+ $keyText = trim($parts[1]);
+ $daysText = trim($parts[2]);
+ $devicesText = trim($parts[3]);
+ $whenText = '';
+ if (! empty($h->created_at)) {
+     try {
+         $whenText = $time::parse((string) $h->created_at)->humanize();
+     } catch (\Throwable $error) {
+         $whenText = '';
+     }
+ }
+ ?>
  <tr>
- <td><span class="badge">#3812<?= $h->id_history ?></span></td>
- <td><?= $in[0] ?></td>
- <td><span class="badge"><?= $in[1] ?>**</span></td>
- <td><span class="badge"><?= $in[2] ?> Days</span></td>
- <td><span class="badge"><?= $in[3] ?> Devices</span></td>
- <td><i class="badge"><?= $time::parse($h->created_at)->humanize() ?></i></td>
+ <td><span class="badge">#3812<?= (int) $h->id_history ?></span></td>
+ <td><?= $infoText !== '' ? esc($infoText) : '&mdash;' ?></td>
+ <td><span class="badge"><?= $keyText !== '' ? esc($keyText) . '**' : '&mdash;' ?></span></td>
+ <td><span class="badge"><?= $daysText !== '' ? esc($daysText) . ' Days' : '&mdash;' ?></span></td>
+ <td><span class="badge"><?= $devicesText !== '' ? esc($devicesText) . ' Devices' : '&mdash;' ?></span></td>
+ <td><i class="badge"><?= $whenText !== '' ? esc($whenText) : '&mdash;' ?></i></td>
  </tr>
  <?php endforeach; ?>
  </tbody>
@@ -413,22 +390,27 @@ $getDateTime = date("F d, Y H:i:s", $dateTime);
     });
 
     // Expiration Timer
-    var countDownTimer = new Date("<?= $getDateTime ?>").getTime();
-    var interval = setInterval(function() {
-        var current = new Date().getTime();
-        var diff = countDownTimer - current;
-        var days = Math.floor(diff / (1000 * 60 * 60 * 24));
-        var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-        var minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-        var seconds = Math.floor((diff % (1000 * 60)) / 1000);
+    var expirationValue = <?= json_encode($getDateTime) ?>;
+    var countDownTimer = expirationValue ? new Date(expirationValue).getTime() : NaN;
+    if (isNaN(countDownTimer)) {
+        document.getElementById("exp").innerHTML = "No active expiration";
+    } else {
+        var interval = setInterval(function() {
+            var current = new Date().getTime();
+            var diff = countDownTimer - current;
+            var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            var hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            var minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            var seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-        document.getElementById("exp").innerHTML = days + "d : " + hours + "h " +
-            minutes + "m " + seconds + "s ";
-        if (diff < 0) {
-            clearInterval(interval);
-            document.getElementById("exp").innerHTML = "EXPIRED";
-        }
-    }, 1000);
+            document.getElementById("exp").innerHTML = days + "d : " + hours + "h " +
+                minutes + "m " + seconds + "s ";
+            if (diff < 0) {
+                clearInterval(interval);
+                document.getElementById("exp").innerHTML = "EXPIRED";
+            }
+        }, 1000);
+    }
 
     // Chart.js Usage Chart
     var ctx = document.getElementById('usageChart').getContext('2d');
@@ -437,7 +419,7 @@ $getDateTime = date("F d, Y H:i:s", $dateTime);
         data: {
             labels: ['Active Keys', 'Inactive Keys'],
             datasets: [{
-                data: [<?= $active['devices'] ?>, <?= $inactive['devices'] ?>],
+                data: [<?= $activeCount ?>, <?= $inactiveCount ?>],
                 backgroundColor: [
                     'rgba(6, 182, 212, 0.7)',
                     'rgba(79, 70, 229, 0.7)'

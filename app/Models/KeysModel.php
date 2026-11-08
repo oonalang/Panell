@@ -48,11 +48,18 @@ class KeysModel extends Model
 
     public function API_getKeys()
     {
-        $userModel = new UserModel();
-        $user = $userModel->getUser();
+        $user = (new UserModel())->getUser();
+        if ($user === null) {
+            return [
+                'draw' => (int) (service('request')->getGet('draw') ?? 1),
+                'recordsTotal' => 0,
+                'recordsFiltered' => 0,
+                'data' => [],
+            ];
+        }
 
         $where = [];
-        if ($user == null or $user->level != 1) {
+        if ((int) $user->level !== 1) {
             $where['registrator'] = $user->username;
         }
 

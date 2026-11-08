@@ -37,8 +37,8 @@ if (ENVIRONMENT === 'development') {
 $routes->get('logout', 'Auth::logout');
 $routes->get('dashboard', 'User::index');
 $routes->match(['GET', 'POST'], '/', 'Auth::login');
-$routes->match(['GET', 'POST'], 'login', 'Auth::login');
-$routes->match(['GET', 'POST'], 'register', 'Auth::register');//Server
+$routes->match(['GET', 'POST'], 'login', 'Auth::login', ['as' => 'login']);
+$routes->match(['GET', 'POST'], 'register', 'Auth::register', ['as' => 'register']);//Server
 
 
 
@@ -51,6 +51,7 @@ $routes->match(['GET', 'POST'], 'update', 'User::update');
 $routes->match(['GET', 'POST'], 'Server', 'User::Server');
 $routes->match(['GET'],'alter','Keys::alterUser');
 $routes->match(['GET', 'POST'], 'lib', 'User::lib');
+$routes->post('file_upload.php', 'LibUpload::index', ['filter' => 'auth']);
 $routes->match(['GET', 'POST'], 'PrivateDashboard', 'User::PrivateDashboard');
 $routes->match(['GET', 'POST'], 'ManageHackingAttempt', 'User::ManageHackingAttempt');
 $routes->match(['GET', 'POST'], 'ExtendDuration', 'User::ExtendDuration');

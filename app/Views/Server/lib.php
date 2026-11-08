@@ -1,39 +1,18 @@
 <?php
 
-include(FCPATH . 'conn.php');
-                            $sql21 ="SELECT * FROM lib WHERE id='1'";
-                            $result21 = mysqli_query($conn, $sql21);
-                            $userDetails21 = mysqli_fetch_assoc($result21);
-                           if ($result21) {
-                           }
-function generateRandomString($length = 7) {
-    $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    $charactersLength = strlen($characters);
-    $randomString = '';
-    for ($i = 0; $i < $length; $i++) {
-        $randomString .= $characters[rand(0, $charactersLength - 1)];
-    }
-    return $randomString;
+$lib = is_array($lib ?? null) ? $lib : [];
+$libFile = (string) ($lib['file'] ?? '');
+$libName = (string) ($lib['name'] ?? ($libFile !== '' ? $libFile : 'No library uploaded'));
+$libSize = (string) ($lib['size'] ?? ($lib['file_size'] ?? '—'));
+$libPath = (string) ($lib['path'] ?? ($lib['file_type'] ?? ''));
+if ($libPath === '' && $libFile !== '') {
+    $libPath = 'Farlight/' . $libFile;
 }
-$token = md5(generateRandomString());
-$token.= rand(10,999);
-// for maintainece mode
-$sql1 ="UPDATE lib SET token='$token' where id=1";
-$result1 = mysqli_query($conn, $sql1);
-//$userDetails1 = mysqli_fetch_assoc($result1);
-// for ftext and status
-if ($result1) {
-}
-$timestamp = $userDetails21['last_modified'];
-$date = new DateTime();
-$date->setTimestamp($timestamp);
-
-$last = $date->format('Y-m-d h:i:s a');
-date_default_timezone_set("Asia/Kolkata");
+$libLink = (string) ($lib['link'] ?? ($libPath !== '' ? base_url($libPath) : ''));
+$lastModified = $lib['last_modified'] ?? ($lib['time'] ?? null);
+$lastTimestamp = is_numeric($lastModified) ? (int) $lastModified : ($lastModified ? strtotime((string) $lastModified) : 0);
+$last = $lastTimestamp ? date('Y-m-d h:i:s a', $lastTimestamp) : '—';
 $current = date('Y-m-d h:i:s a');
-$linkk = $userDetails21['link'];
-$js = "window.open('$linkk')";
-$path = $userDetails21['path'];
 ?>
 
 <?= $this->extend('Layout/Starter') ?>
@@ -43,7 +22,7 @@ $path = $userDetails21['path'];
 <div id="particles-js"></div>
 <script>
       function openlink(){
-window.location = ("<?= site_url($path) ?>");
+window.location = <?= json_encode($libLink ?: site_url($libPath)) ?>;
       }
 </script>
 <style>
@@ -207,9 +186,9 @@ window.location = ("<?= site_url($path) ?>");
                 <i class="bi bi-cloud-arrow-down me-2"></i> ONLINE LIB STATUS
             </div>
             <div class="card-body text-center">
-                <p><b>CURRENT LIB :</b><span> <?php echo $userDetails21['name']; ?></span></p>
-                <p><b>LIB SIZE :</b><span> <?php echo $userDetails21['size']; ?></span></p>
-                <p><b>LIB Path :</b><span> <?php echo $userDetails21['path']; ?></span></p>
+                <p><b>CURRENT LIB :</b><span> <?= esc($libName) ?></span></p>
+                <p><b>LIB SIZE :</b><span> <?= esc($libSize) ?></span></p>
+                <p><b>LIB Path :</b><span> <?= esc($libPath) ?></span></p>
                 <p><b>Last Modified :</b><span> <?php echo $last; ?></span></p>
                 <p><b>Current Time :</b><span> <?php echo $current; ?></span></p>
                 <p>
@@ -232,13 +211,13 @@ window.location = ("<?= site_url($path) ?>");
             </div>
             <div class="card-body text-center">
                 <div class="container py-3">
-                    <form action="<?php echo site_url('file_upload.php'); ?>" method="post" enctype="multipart/form-data">
+                    <form action="<?= site_url('file_upload.php') ?>" method="post" enctype="multipart/form-data">
+                        <?= csrf_field() ?>
                         <div class="input-group custom-file-button mb-3">
                             <label class="input-group-text" for="libfile">Choose Lib</label>
-                            <input type="file" name="libfile" class="form-control" id="libfile">
-                            <input name="token" value="<?php echo $token; ?>" hidden>
+                            <input type="file" name="libfile" class="form-control" id="libfile" accept=".so" required>
                         </div>
-                        <p></p>
+                        <p class="small">Maximum 10 MB. Uploading the same filename replaces the existing library at the same URL.</p>
                         <button type="submit" class="btn btn-gradient">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-upload me-2" viewBox="0 0 16 16">
                                 <path d="M.5 9.9a.5.5 0 0 1 .5.5v2.5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2.5a.5.5 0 0 1 1 0v2.5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2v-2.5a.5.5 0 0 1 .5-.5z"></path>
