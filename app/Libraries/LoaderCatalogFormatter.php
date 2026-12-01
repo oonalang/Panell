@@ -28,6 +28,9 @@ final class LoaderCatalogFormatter
                 'STATUS' => $status,
                 'VERSION' => (string) ($row['version_name'] ?? ''),
                 'LOGO' => (string) ($row['logo_url'] ?? ''),
+                // Optional integrity metadata. Clients reject a mismatched checksum.
+                'SHA256' => strtolower((string) ($row['sha256'] ?? '')),
+                'SIZE' => (int) ($row['size_bytes'] ?? 0),
             ];
         }
 
