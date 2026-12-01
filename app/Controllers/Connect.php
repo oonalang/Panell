@@ -3,6 +3,7 @@
 namespace App\Controllers;
 
 use App\Models\KeysModel;
+use App\Libraries\PanelLeaseV2;
 
 /**
  * The licence endpoint the game client talks to.
@@ -227,6 +228,18 @@ class Connect extends BaseController
 
     public function index_post()
     {
+        $leaseRequest = $this->request->getPost('protocol') === '2';
+        $signingKey = null;
+        if ($leaseRequest) {
+            try {
+                $signingKey = PanelLeaseV2::signingKey();
+            } catch (\Throwable $error) {
+                log_message('error', 'Native signed lease unavailable: {error}', [
+                    'error' => $error->getMessage(),
+                ]);
+                return $this->fail('Signed licensing unavailable');
+            }
+        }
         $conn = $this->db();
 
         if ($conn === null) {
@@ -250,6 +263,12 @@ class Connect extends BaseController
 
         if (! $this->validate($form_rules)) {
             return $this->fail('Bad Parameter, Contact: @Christdmm');
+        }
+
+        if ($leaseRequest && ($game !== 'CODMGR'
+            || (string) $this->request->getPost('build') !== '1'
+            || ! preg_match('/^[0-9a-f]{64}$/D', (string) $this->request->getPost('nonce')))) {
+            return $this->fail('Malformed signed license request');
         }
 
         if ($isMT) {
@@ -366,6 +385,30 @@ class Connect extends BaseController
                 'rng'          => $rngcnt,
             ],
         ];
+
+        if ($leaseRequest) {
+            $expiresAt = $expiry instanceof \DateTimeInterface
+                ? $expiry->getTimestamp() : strtotime((string) $expiry);
+            if ($expiresAt === false) {
+                return $this->fail('License expiry could not be verified');
+            }
+            try {
+                $data = PanelLeaseV2::issue(
+                    (string) $game,
+                    (string) $this->request->getPost('build'),
+                    (string) $uKey,
+                    (string) $sDev,
+                    (string) $this->request->getPost('nonce'),
+                    (int) $expiresAt,
+                    $signingKey
+                );
+            } catch (\Throwable $error) {
+                log_message('error', 'Signed lease issue failed: {error}', [
+                    'error' => $error->getMessage(),
+                ]);
+                return $this->fail('Signed licensing unavailable');
+            }
+        }
 
         return $this->response->setJSON($data);
     }
