@@ -57,6 +57,8 @@
         <div class="field"><label for="cat-jni">Library entry key (public metadata)</label><input maxlength="255" name="jni_key" id="cat-jni" value="<?= $value('jni_key') ?>" autocomplete="off" placeholder="Not a private secret"></div>
         <div class="field"><label for="cat-version">Version label</label><input maxlength="50" name="version_name" id="cat-version" value="<?= $value('version_name') ?>" placeholder="1.0"></div>
         <div class="field"><label for="cat-logo">HTTPS image URL (optional)</label><input type="url" maxlength="1024" name="logo_url" id="cat-logo" value="<?= $value('logo_url') ?>" placeholder="https://example.org/image.png"></div>
+        <div class="field"><label for="cat-sha256">File SHA-256 (recommended)</label><input maxlength="64" pattern="[A-Fa-f0-9]{64}" name="sha256" id="cat-sha256" value="<?= $value('sha256') ?>" placeholder="64 hex characters"></div>
+        <div class="field"><label for="cat-size">Exact library size in bytes (optional)</label><input type="number" min="0" max="67108864" name="size_bytes" id="cat-size" value="<?= esc((string) ($selected['size_bytes'] ?? 0), 'attr') ?>"></div>
         <div class="field"><label for="cat-status">Visibility</label><select name="status" id="cat-status">
           <?php foreach (['ACTIVE' => 'Active', 'MAINTENANCE' => 'Maintenance', 'DISABLED' => 'Hidden'] as $status => $text): ?>
           <option value="<?= $status ?>" <?= ($selected['status'] ?? 'ACTIVE') === $status ? 'selected' : '' ?>><?= $text ?></option>
