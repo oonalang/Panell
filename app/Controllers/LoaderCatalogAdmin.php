@@ -46,6 +46,8 @@ final class LoaderCatalogAdmin extends BaseController
             'logo_url' => trim((string) $this->request->getPost('logo_url')),
             'status' => trim((string) $this->request->getPost('status')),
             'sort_order' => (int) $this->request->getPost('sort_order'),
+            'sha256' => strtolower(trim((string) $this->request->getPost('sha256'))),
+            'size_bytes' => (int) $this->request->getPost('size_bytes'),
         ];
         $id = (int) $this->request->getPost('id');
 
@@ -58,7 +60,9 @@ final class LoaderCatalogAdmin extends BaseController
             || ! self::validHttpsUrl($input['download_url'])
             || ($input['logo_url'] !== '' && ! self::validHttpsUrl($input['logo_url']))
             || ! in_array($input['status'], ['ACTIVE', 'MAINTENANCE', 'DISABLED'], true)
-            || $input['sort_order'] < 0 || $input['sort_order'] > 100000;
+            || $input['sort_order'] < 0 || $input['sort_order'] > 100000
+            || ($input['sha256'] !== '' && ! preg_match('/^[0-9a-f]{64}$/D', $input['sha256']))
+            || $input['size_bytes'] < 0 || $input['size_bytes'] > 67108864;
 
         if ($invalid) {
             return redirect()->to(site_url('admin/loader-catalog'))
@@ -66,7 +70,19 @@ final class LoaderCatalogAdmin extends BaseController
         }
 
         try {
-            $builder = db_connect()->table('loader_catalog');
+            $db = db_connect();
+            $columns = $db->getFieldNames('loader_catalog');
+            foreach (['sha256', 'size_bytes'] as $column) {
+                if (! in_array($column, $columns, true)) {
+                    if (($column === 'sha256' && $input[$column] !== '')
+                        || ($column === 'size_bytes' && $input[$column] > 0)) {
+                        return redirect()->to(site_url('admin/loader-catalog'))
+                            ->with('catalog_error', 'Install the catalog integrity SQL migration before adding checksums.');
+                    }
+                    unset($input[$column]);
+                }
+            }
+            $builder = $db->table('loader_catalog');
             if ($id > 0) {
                 if (! $builder->where('id', $id)->countAllResults()) {
                     return redirect()->to(site_url('admin/loader-catalog'))
