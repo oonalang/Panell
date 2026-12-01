@@ -9,9 +9,14 @@ final class LoaderCatalog extends BaseController
     public function index()
     {
         try {
-            $rows = db_connect()
+            $db = db_connect();
+            $columns = $db->getFieldNames('loader_catalog');
+            $select = 'name, download_url, game_package, game_type, architecture, jni_key, version_name, logo_url, status';
+            if (in_array('sha256', $columns, true)) $select .= ', sha256';
+            if (in_array('size_bytes', $columns, true)) $select .= ', size_bytes';
+            $rows = $db
                 ->table('loader_catalog')
-                ->select('name, download_url, game_package, game_type, architecture, jni_key, version_name, logo_url, status')
+                ->select($select)
                 ->orderBy('sort_order', 'ASC')
                 ->orderBy('id', 'ASC')
                 ->get()
